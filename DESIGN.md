@@ -2732,6 +2732,39 @@ hele listen med `naboRaekke()` ramte en skjult række **nul** gange (13 rækker,
 der henter funktionerne **ud af** `app/public/app.js` — en prøve på en
 afskrift beviser kun, at afskriften virker.
 
+## 7p · Next 7 Days — ugen som oversigt (v110)
+
+»Til planlægning og overblik giver det tit mening at kunne se, hvilke opgaver man
+har for den kommende fremtid« (Andreas, 12-11-2026).
+
+En ny skærm i første gruppe, under Inbox: **i dag + seks dage**, én overskrift pr.
+dag. **Alle syv dage vises, også de tomme** (»Nothing planned.«) — det er en kalender,
+og en tom dag er netop dét, man planlægger efter. Sideoversigten i højre side får
+dagene som punkter af sig selv (de er `h2`).
+
+Pr. dag:
+
+- opgaver med **frist** den dag (klokkeslæt først),
+- opgaver, der **starter** den dag (`defer_date` uden frist i vinduet) — mærket
+  `STARTS`, fordi det er dagen, de dukker op i Next, ikke dagen, de skal være færdige,
+- **kommende forekomster** af faste gentagelser, regnet frem i klienten med den
+  delte `naesteForekomst`. De findes ikke som opgaver endnu, så de står dæmpet,
+  kan ikke fuldføres (mellemrum gør intet) og åbner gentagelsen, ikke en opgave.
+  `!every!` (fra fuldførelse) regnes **ikke** frem: dens næste dato afhænger af,
+  hvornår man bliver færdig, og en gættet dato ville lyve. Den åbne forekomst står
+  der i forvejen som opgave.
+
+Det forfaldne står for sig selv øverst under **Earlier** — roligt, uden farve
+(krav §3: appen må aldrig råbe). Ingen tæller i menuen (§6v): det er en oversigt,
+ikke noget at tage stilling til.
+
+**Det er en oversigt, ikke en redigeringsflade** (krav §10). Man kan fuldføre og
+åbne som i de andre lister, men ikke trække en opgave til en anden dag.
+
+**Filteret sker i SQL** (`from`/`until` på `GET /api/v1/items`): frist ≤ `until`
+eller start mellem `from` og `until`. I klienten ville `LIMIT` kunne klippe netop de
+udskudte uden frist, som `sort=due` lægger bagerst.
+
 ## 7 · Uden for scope
 
 Handover §10 gælder uændret: ingen flere brugere, ingen

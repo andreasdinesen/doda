@@ -5,7 +5,7 @@
    NB: interfacet er ENGELSK (Andreas' oenske - aeoea er besvaerligt at taste),
    men koden, kommentarerne og dokumenterne er dansk. */
 
-const APP_VERSION = 109;
+const APP_VERSION = 110;
 
 /* Mobilgraensen bor to steder: her og i style.css. Holdes de ikke i trit,
    folder menuknappen sidebaren sammen pa en iPad, hvor CSS'en tror den er
@@ -238,6 +238,7 @@ const ICONS = {
   calm: '<path d="M3 15c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/><circle cx="12" cy="7" r="2.5"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   note: '<path d="M6 4.5h8.5L19 9v10.5H6z"/><path d="M14 4.5V9h5"/><path d="M9 13h7M9 16h4"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 1.8"/>',
   // Stjernen. Samme stregtykkelse som resten - den skal loefte opgaven i
   // listen, ikke raabe fra den.
@@ -312,6 +313,12 @@ function icon(name, size = 18) {
 const VIEWS = [
   { id: 'next', label: 'Next Actions', icon: 'next', group: 1, tael: 'next' },
   { id: 'inbox', label: 'Inbox', icon: 'inbox', group: 1, tael: 'inbox' },
+  /*
+   * Ugeoverblikket (v110): de naeste syv dage, dag for dag. Til planlaegning,
+   * ikke til arbejdet - derfor ingen taeller, og den er en OVERSIGT, ikke en
+   * redigeringsflade (krav §10). Se DESIGN.md §7p.
+   */
+  { id: 'week', label: 'Next 7 Days', icon: 'calendar', group: 1 },
   { id: 'waiting', label: 'Waiting For', icon: 'waiting', group: 2, tael: 'waiting' },
   { id: 'someday', label: 'Someday', icon: 'someday', group: 2, tael: 'someday' },
   { id: 'repeat', label: 'Recurring', icon: 'repeat', group: 2 },
@@ -363,6 +370,7 @@ const BESKRIVELSER = {
   all: 'Everything still open — deadlines first, then newest.',
   next: 'What you can actually do right now. Starred first, then today, then the oldest.',
   inbox: 'Unprocessed items waiting for clarification.',
+  week: 'The coming week, day by day — what is due, what starts, and what recurs.',
   waiting: 'Delegated — you are waiting on someone else.',
   someday: 'Parked without commitment.',
   repeat: 'Your recurring tasks, and when each one is next due.',

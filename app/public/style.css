@@ -2278,3 +2278,12 @@ a.item-flag:hover { color: var(--accent); }
 .gate-name ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.5; }
 .gate-name li + li { margin-top: 4px; }
 .gate-name b { color: var(--text); font-weight: 600; }
+
+/* Next 7 Days (v110). Dagens overskrift i accentfarven, saa man kan se, hvor
+   ugen starter; kommende gentagelser daempet - de er ikke opgaver endnu. */
+.group.uge-idag { color: var(--accent); }
+.uge-tom { margin: 2px 0 14px; padding-left: 2px; font-size: 13px; color: var(--muted); }
+.uge-maerke { font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+  border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-right: 2px; }
+.item-row.uge-gentag { opacity: .62; }
+.item-row.uge-gentag:hover, .item-row.uge-gentag:focus { opacity: 1; }

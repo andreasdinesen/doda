@@ -993,6 +993,17 @@ function hentItems(filter) {
     hvor.push('(i.defer_date IS NULL OR i.defer_date <= ?)');
     arg.push(iDag());
   }
+  /*
+   * Ugeoverblikket (v110): alt med en frist til og med `til` - ogsaa det
+   * forfaldne - og alt, der STARTER (`defer_date`) fra `fra` til `til`.
+   * Filtreret i SQL, ikke i klienten: ellers kunne `LIMIT` klippe netop de
+   * udskudte uden frist, som sorteringen lægger bagerst.
+   */
+  if (filter.til && /^\d{4}-\d{2}-\d{2}$/.test(filter.til)) {
+    const fra = /^\d{4}-\d{2}-\d{2}$/.test(filter.fra || '') ? filter.fra : iDag();
+    hvor.push('((i.due_date IS NOT NULL AND i.due_date <= ?) OR (i.defer_date >= ? AND i.defer_date <= ?))');
+    arg.push(filter.til, fra, filter.til);
+  }
 
   let join = '';
   if (filter.context) {
@@ -2176,6 +2187,9 @@ const ROUTES = {
         efterDato: q.get('sort') === 'due',
         // `sort=urgent`: stjernen oeverst, saa det mest presserende.
         hasterFoerst: q.get('sort') === 'urgent',
+        // `from`/`until`: ugeoverblikket (v110).
+        fra: q.get('from'),
+        til: q.get('until'),
       }),
     });
   },

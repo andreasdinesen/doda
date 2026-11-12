@@ -1089,7 +1089,7 @@
    NB: interfacet er ENGELSK (Andreas' oenske - aeoea er besvaerligt at taste),
    men koden, kommentarerne og dokumenterne er dansk. */
 
-const APP_VERSION = 109;
+const APP_VERSION = 110;
 
 /* Mobilgraensen bor to steder: her og i style.css. Holdes de ikke i trit,
    folder menuknappen sidebaren sammen pa en iPad, hvor CSS'en tror den er
@@ -1322,6 +1322,7 @@ const ICONS = {
   calm: '<path d="M3 15c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/><circle cx="12" cy="7" r="2.5"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   note: '<path d="M6 4.5h8.5L19 9v10.5H6z"/><path d="M14 4.5V9h5"/><path d="M9 13h7M9 16h4"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 1.8"/>',
   // Stjernen. Samme stregtykkelse som resten - den skal loefte opgaven i
   // listen, ikke raabe fra den.
@@ -1396,6 +1397,12 @@ function icon(name, size = 18) {
 const VIEWS = [
   { id: 'next', label: 'Next Actions', icon: 'next', group: 1, tael: 'next' },
   { id: 'inbox', label: 'Inbox', icon: 'inbox', group: 1, tael: 'inbox' },
+  /*
+   * Ugeoverblikket (v110): de naeste syv dage, dag for dag. Til planlaegning,
+   * ikke til arbejdet - derfor ingen taeller, og den er en OVERSIGT, ikke en
+   * redigeringsflade (krav §10). Se DESIGN.md §7p.
+   */
+  { id: 'week', label: 'Next 7 Days', icon: 'calendar', group: 1 },
   { id: 'waiting', label: 'Waiting For', icon: 'waiting', group: 2, tael: 'waiting' },
   { id: 'someday', label: 'Someday', icon: 'someday', group: 2, tael: 'someday' },
   { id: 'repeat', label: 'Recurring', icon: 'repeat', group: 2 },
@@ -1447,6 +1454,7 @@ const BESKRIVELSER = {
   all: 'Everything still open — deadlines first, then newest.',
   next: 'What you can actually do right now. Starred first, then today, then the oldest.',
   inbox: 'Unprocessed items waiting for clarification.',
+  week: 'The coming week, day by day — what is due, what starts, and what recurs.',
   waiting: 'Delegated — you are waiting on someone else.',
   someday: 'Parked without commitment.',
   repeat: 'Your recurring tasks, and when each one is next due.',
@@ -3965,6 +3973,7 @@ async function tegnSideIndhold() {
   if (view.id === 'waiting') { await sideStatusliste('waiting', 'Waiting For'); return; }
   if (view.id === 'someday') { await sideStatusliste('someday', 'Someday'); return; }
   if (view.id === 'all') { await sideAlle(); return; }
+  if (view.id === 'week') { await sideUge(); return; }
   if (view.id === 'notes') { await sideNoter(); return; }
   if (view.id === 'log') { await sideLog(); return; }
   if (view.id === 'review') { await sideReview(); return; }
@@ -4256,6 +4265,10 @@ async function raekkeTaster(e) {
     if (it) aabnElement(it);
     return;
   }
+  /* En raekke uden opgave-id (en kommende forekomst i ugeoverblikket, v110)
+     kan man kun gaa forbi og aabne. Mellemrum ville ellers kalde
+     `fuldfoer(undefined)`. */
+  if (!id) return;
 
   // Naeste element far fokus, FOER raekken forsvinder ud af listen.
   const naeste = naboRaekke(el, 1);
@@ -8425,6 +8438,127 @@ async function sideAlle() {
     <p class="hintline meta">↑↓ select · enter open · space done · esc leave</p>
   </section>`;
   bindListe();
+}
+
+/**
+ * De naeste syv dage, dag for dag (v110, DESIGN.md §7p).
+ *
+ * »Til planlaegning og overblik giver det tit mening at kunne se, hvilke
+ * opgaver man har for den kommende fremtid« (Andreas, 12-11-2026).
+ *
+ * Tre slags indhold pr. dag:
+ *  - opgaver med FRIST den dag,
+ *  - opgaver, der STARTER den dag (`defer_date`) og derfor dukker op i Next,
+ *  - kommende forekomster af faste gentagelser, regnet frem i klienten med
+ *    den samme `naesteForekomst`, serveren bruger. De findes ikke som
+ *    opgaver endnu, saa de vises daempet og aabner gentagelsen, ikke en opgave.
+ *
+ * Gentagelser »fra fuldfoerelse« (`!every!`) regnes IKKE frem: deres naeste
+ * dato afhaenger af, hvornaar man bliver faerdig, og en gaet dato ville lyve.
+ *
+ * Alle syv dage vises, ogsaa de tomme - det er en kalender, og en tom dag er
+ * en oplysning, man planlaegger efter. Det forfaldne staar for sig selv
+ * oeverst under det rolige »Earlier« (krav §3: appen maa aldrig raabe).
+ */
+async function sideUge() {
+  const host = document.getElementById('pageHost');
+  const P = dodaParse;
+  const idag = state.today || P.fmtDato(new Date());
+  const [y, m, d0] = idag.split('-').map(Number);
+  const dage = Array.from({ length: 7 }, (_, i) => P.fmtDato(new Date(y, m - 1, d0 + i)));
+  const til = dage[6];
+
+  const [d, g] = await Promise.all([
+    api('GET', `/api/v1/items?status=inbox,next,queued,waiting,someday&kind=task&sort=due&limit=500`
+      + `&from=${idag}&until=${til}`),
+    api('GET', '/api/v1/recurrences').catch(() => ({ recurrences: [] })),
+  ]);
+  state.items = d.items;
+
+  // Hver opgave paa ÉN dag: fristen, hvis den ligger i vinduet (eller foer),
+  // ellers startdagen.
+  const tidligere = [];
+  const pr = new Map(dage.map((x) => [x, []]));
+  for (const it of d.items) {
+    if (it.due_date && it.due_date < idag) { tidligere.push(it); continue; }
+    if (it.due_date && it.due_date <= til) { pr.get(it.due_date).push({ it }); continue; }
+    if (it.defer_date && pr.has(it.defer_date)) pr.get(it.defer_date).push({ it, starter: true });
+  }
+
+  // Kommende forekomster. Den aabne forekomst er allerede en opgave i listen
+  // (med `recurrence_id`), saa en dato, der findes som opgave, springes over.
+  const harOpgave = new Set(d.items.filter((i) => i.recurrence_id).map((i) => `${i.recurrence_id}|${i.due_date}`));
+  for (const r of g.recurrences) {
+    if (r.paused || !r.next_due) continue;
+    let dato = r.next_due;
+    let n = 0;
+    while (dato && dato <= til && n++ < 40) {
+      if (dato >= idag && pr.has(dato) && !harOpgave.has(`${r.id}|${dato}`)) pr.get(dato).push({ r, dato });
+      if (r.mode === 'completion') break;
+      dato = P.naesteForekomst(r.rule, dato);
+    }
+  }
+
+  // Inden for dagen: klokkeslaet foerst, saa resten; gentagelserne sidst.
+  const tid = (x) => (x.it ? (x.it.due_time || '99') : (x.r.next_time || '99'));
+  for (const liste of pr.values()) liste.sort((a, b) => (!!a.r - !!b.r) || tid(a).localeCompare(tid(b)));
+
+  let n = 0;
+  const raekke = (x) => {
+    if (x.it) {
+      const html = elementRaekke(x.it, n++);
+      return x.starter
+        ? html.replace('<div class="item-title">', '<div class="item-title"><span class="uge-maerke meta">Starts</span> ')
+        : html;
+    }
+    const projekt = x.r.project_id ? (state.projects.find((p) => p.id === x.r.project_id) || {}).name : null;
+    const meta = [esc(x.r.description), x.r.next_time ? esc(x.r.next_time) : '', projekt ? esc(projekt) : '']
+      .filter(Boolean).join(' · ');
+    return `<div class="item-row uge-gentag" tabindex="0" data-rec="${esc(x.r.id)}" data-i="${n++}"
+      title="Upcoming — becomes a task when the time comes">
+      <span class="rep-icon ${x.r.mode === 'completion' ? 'completion' : 'schedule'}">${icon('repeat', 16)}</span>
+      <div class="item-main">
+        <div class="item-title">${linkify(x.r.title)}</div>
+        <div class="item-meta meta">${meta}</div>
+      </div>
+    </div>`;
+  };
+  const dagNavn = (iso, i) => {
+    const dato = new Date(`${iso}T12:00:00`);
+    const kort = dato.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    return i === 0 ? `Today · ${kort}` : i === 1 ? `Tomorrow · ${kort}`
+      : `${dato.toLocaleDateString('en-GB', { weekday: 'long' })} · ${dato.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  };
+
+  const ialt = [...pr.values()].reduce((s, l) => s + l.length, 0);
+  host.innerHTML = `<section class="page">
+    <div class="page-head"><h1>Next 7 Days</h1><p class="lead">${esc(BESKRIVELSER.week)}</p></div>
+    <p class="meta" style="margin-bottom:12px">${ialt} in the next seven days${
+  tidligere.length ? ` · ${tidligere.length} from earlier` : ''}</p>
+    <div data-keynav>
+      ${tidligere.length ? `<h2 class="group meta">Earlier <span class="group-count">${tidligere.length}</span></h2>
+        <div class="list">${tidligere.map((it) => raekke({ it })).join('')}</div>` : ''}
+      ${dage.map((iso, i) => {
+    const liste = pr.get(iso);
+    return `<h2 class="group meta${i === 0 ? ' uge-idag' : ''}">${esc(dagNavn(iso, i))}${
+      liste.length ? ` <span class="group-count">${liste.length}</span>` : ''}</h2>
+        ${liste.length ? `<div class="list">${liste.map(raekke).join('')}</div>`
+    : '<p class="uge-tom">Nothing planned.</p>'}`;
+  }).join('')}
+    </div>
+    <p class="hintline meta">↑↓ select · enter open · space done · esc leave</p>
+  </section>`;
+  bindListe();
+
+  // De kommende forekomster aabner gentagelsen - der er ingen opgave endnu.
+  document.querySelectorAll('.uge-gentag[data-rec]').forEach((el) => {
+    const aabn = () => {
+      const r = g.recurrences.find((x) => x.id === el.dataset.rec);
+      if (r) aabnGentagelse(r);
+    };
+    el.addEventListener('click', (ev) => { if (!paaLink(ev)) aabn(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') aabn(); });
+  });
 }
 
 function tegnStatusliste(status, titel) {

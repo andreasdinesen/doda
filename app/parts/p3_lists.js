@@ -36,6 +36,7 @@ async function tegnSideIndhold() {
   if (view.id === 'waiting') { await sideStatusliste('waiting', 'Waiting For'); return; }
   if (view.id === 'someday') { await sideStatusliste('someday', 'Someday'); return; }
   if (view.id === 'all') { await sideAlle(); return; }
+  if (view.id === 'week') { await sideUge(); return; }
   if (view.id === 'notes') { await sideNoter(); return; }
   if (view.id === 'log') { await sideLog(); return; }
   if (view.id === 'review') { await sideReview(); return; }
@@ -327,6 +328,10 @@ async function raekkeTaster(e) {
     if (it) aabnElement(it);
     return;
   }
+  /* En raekke uden opgave-id (en kommende forekomst i ugeoverblikket, v110)
+     kan man kun gaa forbi og aabne. Mellemrum ville ellers kalde
+     `fuldfoer(undefined)`. */
+  if (!id) return;
 
   // Naeste element far fokus, FOER raekken forsvinder ud af listen.
   const naeste = naboRaekke(el, 1);
