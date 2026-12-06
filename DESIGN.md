@@ -3408,5 +3408,6 @@ Ringen var tegnet med `--border` (#dcd3c7), og i det lyse tema gav det kun
 1,23:1 mod baggrunden. Ringen var svær at se, og det er den ene handling, hele
 listen handler om (§7e). Den har nu sin egen variabel, `--tick`: **#978a7d** i
 lyst (2,8:1), varm som resten og lysere end `--muted`, så den ikke konkurrerer
-med teksten. I mørkt er `--tick` sat til den gamle `--border`-værdi, så det mørke
-tema er uændret (Andreas spurgte kun om det lyse).
+med teksten. I mørkt havde ringen samme problem (1,32:1); fra v112 er den
+**#6b6056** (3,05:1 mod baggrunden, 2,74:1 på en markeret række), altså samme
+løft som i lyst.

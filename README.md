@@ -530,6 +530,7 @@ Se `DESIGN.md` for de trufne beslutninger og `CLAUDE.md` for kontekst til videre
 
 | Version | Ændringer |
 |---|---|
+| 112 | **Afkrydsningsringen kan også ses i det mørke tema.** Samme rettelse som v111: ringen var #312a23 (kontrast 1,32:1) og er nu #6b6056 (3,05:1 mod baggrunden, 2,74:1 på en markeret række). |
 | 111 | **Afkrydsningsringen kan ses i det lyse tema.** Ringen var tegnet i kantfarven og gik næsten i ét med baggrunden (kontrast 1,23:1). Den har nu sin egen farve, `--tick` (#978a7d, 2,8:1). Det mørke tema er uændret. |
 | 110 | **Next 7 Days — ugen som oversigt.** Nyt punkt i menuen under Inbox: de næste syv dage, én overskrift pr. dag (også de tomme, »Nothing planned.«). Pr. dag står opgaver med **frist**, opgaver der **starter** den dag (mærket `STARTS`) og **kommende forekomster af faste gentagelser**, regnet frem og vist dæmpet — et klik åbner gentagelsen. `!every!`-gentagelser regnes ikke frem, fordi deres dato afhænger af, hvornår du bliver færdig. Det forfaldne står roligt øverst under **Earlier**. Det er en oversigt, ikke en redigeringsflade: man kan fuldføre og åbne, ikke trække til en anden dag. API: `GET /api/v1/items` tager nu `from`/`until`. |
 | 109 | **I dag før det forfaldne.** Next Actions viser nu stjernemarkerede øverst, så opgaverne sat til i dag (efter klokkeslæt), så det forfaldne med det ældste først, og til sidst opgaver uden dato. Før lå gamle opgaver fra fx september over det, der skulle ske i dag. Sorteringen sker på serveren, så den også gælder MCP og iOS-genveje. |
