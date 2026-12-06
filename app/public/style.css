@@ -27,6 +27,8 @@
   --card-hover: #f2ece4;
   --border: #dcd3c7;
   --border-soft: #e5ded4;
+  /* Afkrydsningsringen: --border (1,23:1) forsvandt paa den lyse baggrund; denne er 2,8:1. */
+  --tick: #978a7d;
   --text: #1c1917;
   --muted: #8b8078;
   --accent: #b07d14;
@@ -71,6 +73,7 @@
   --card-hover: #282320;
   --border: #312a23;
   --border-soft: #272119;
+  --tick: #312a23;
   --text: #ede8e1;
   --muted: #95897c;
   --accent: #d9a441;
@@ -89,6 +92,7 @@
     --card-hover: #282320;
     --border: #312a23;
     --border-soft: #272119;
+    --tick: #312a23;
     --text: #ede8e1;
     --muted: #95897c;
     --accent: #d9a441;
@@ -740,7 +744,7 @@ button.group.foldknap:hover { color: var(--text); }
   width: 19px;
   height: 19px;
   margin-top: 2px;
-  border: 1.6px solid var(--border);
+  border: 1.6px solid var(--tick);
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
