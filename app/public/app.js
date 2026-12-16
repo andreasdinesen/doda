@@ -1089,7 +1089,7 @@
    NB: interfacet er ENGELSK (Andreas' oenske - aeoea er besvaerligt at taste),
    men koden, kommentarerne og dokumenterne er dansk. */
 
-const APP_VERSION = 112;
+const APP_VERSION = 113;
 
 /* Mobilgraensen bor to steder: her og i style.css. Holdes de ikke i trit,
    folder menuknappen sidebaren sammen pa en iPad, hvor CSS'en tror den er
@@ -2001,7 +2001,14 @@ document.addEventListener('click', (e) => {
   // systemet selv, ogsaa i standalone.
   if (a.protocol !== 'http:' && a.protocol !== 'https:') return;
   e.preventDefault();
-  const vindue = window.open(a.href, '_blank', 'noopener');
+  /*
+   * UDEN `noopener` i kaldet: med det returnerer `window.open` ALTID null,
+   * ogsaa naar vinduet aabnede. Saa koerte udvejen herunder hver gang, og
+   * YouTube aabnede baade i et nyt vindue og inde i doda (16-12-2026).
+   * Forbindelsen tilbage til doda klippes i stedet paa linjen efter.
+   */
+  const vindue = window.open(a.href, '_blank');
+  if (vindue) vindue.opener = null;
   /*
    * Sidste udvej. Bliver ogsaa `window.open` afvist, er det bedre at gaa
    * derhen i appen end at lade knappen vaere doed - man kan swipe tilbage.

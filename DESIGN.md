@@ -1207,6 +1207,11 @@ virker uden at nogen husker at binde det. `href` og `target` bliver stående;
 lytteren rører kun sagen i standalone, og kun for http(s), så `mailto:` går sin
 egen vej. Verificeret: i en almindelig browser blander den sig **ikke**.
 
+**Kaldet må ikke have `noopener`** (16-12-2026). `window.open` returnerer så altid
+`null`, også når vinduet åbnede, og udvejen »gå derhen i appen« kørte hver gang:
+YouTube åbnede både i et nyt vindue og inde i doda. Nu åbnes uden, og `opener`
+sættes til `null` bagefter.
+
 ## 6h · Note-oversigten viser kun det levende (v62)
 
 »I note oversigten skal den kun vise sagu noter på aktive opgaver og projekter«

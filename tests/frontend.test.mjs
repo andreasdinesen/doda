@@ -366,3 +366,48 @@ test('⌘K/Ctrl+K fokuserer paletten - foer undtagelserne for felter', () => {
   assert.ok(feltTjek > k && kode.lastIndexOf("document.addEventListener('keydown'", feltTjek) === lytter,
     'Cmd+K skal staa foer felt-undtagelsen i samme lytter');
 });
+
+/*
+ * Et link maa kun aabne ÉT sted (Andreas, 16-12-2026: YouTube aabnede baade i
+ * et nyt vindue og inde i doda).
+ *
+ * `window.open` returnerer pr. specifikation null, naar `noopener` er sat -
+ * ogsaa naar vinduet aabnede. Den falske `open` her goer det samme, saa
+ * testen faelder, hvis nogen saetter `noopener` tilbage i kaldet.
+ */
+function klikPaaLink({ blokeret = false } = {}) {
+  const kode = readFileSync(join(ROD, 'app/public/app.js'), 'utf8');
+  const start = kode.indexOf('const iStandalone = ');
+  assert.notEqual(start, -1, 'iStandalone findes ikke i den byggede app.js');
+  const slut = kode.indexOf('\n});', start) + 4;
+  const aabnet = [];
+  const faneblad = { opener: 'doda' };
+  let lytter;
+  const window = {
+    matchMedia: () => ({ matches: true }),
+    navigator: {},
+    location: { href: 'doda' },
+    open: (url, _maal, valg = '') => {
+      if (blokeret) return null;
+      aabnet.push(url);
+      return /noopener|noreferrer/.test(valg) ? null : faneblad;
+    },
+  };
+  const document = { addEventListener: (_navn, f) => { lytter = f; } };
+  new Function('window', 'document', kode.slice(start, slut))(window, document);
+  const a = { href: 'https://video.eksempel/1', protocol: 'https:' };
+  lytter({ target: { closest: () => a }, preventDefault() {} });
+  return { aabnet, faneblad, her: window.location.href, url: a.href };
+}
+
+test('et eksternt link i standalone aabner kun i det nye vindue', () => {
+  const r = klikPaaLink();
+  assert.deepEqual(r.aabnet, [r.url]);
+  assert.equal(r.her, 'doda', 'doda selv blev ogsaa sendt hen til linket');
+  assert.equal(r.faneblad.opener, null, 'det nye vindue kan stadig styre doda');
+});
+
+test('afvises vinduet, aabner linket i doda i stedet for at vaere doedt', () => {
+  const r = klikPaaLink({ blokeret: true });
+  assert.equal(r.her, r.url);
+});
