@@ -383,6 +383,8 @@ const HEMMELIGE_SETTINGS = new Set(['ical_token', 'notion_token', 'vapid_private
   // tovo-noeglen er `full` og kan alt i tidsregistreringen. Den skal ud af
   // baade GET /settings og eksporten, praecis som Sagus.
   'tovo_key',
+  // Noeglerne til AI'en koster penge at misbruge (v114).
+  'ai_key', 'ai_speech_key',
   // TOTP-hemmeligheden ER det andet led. Kan den laeses, er 2FA'en pynt.
   'totp_secret']);
 
@@ -611,7 +613,9 @@ function securityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()');
+  // Mikrofonen er aaben for doda SELV: »Speak« optager tale til AI'en. Browseren
+  // spoerger stadig brugeren foerst, og ingen fremmed side faar den med.
+  res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=(self), payment=(), usb=(), interest-cohort=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 }
@@ -3397,6 +3401,106 @@ const ROUTES = {
     sendJson(res, 200, { projectId: id, tovoProjectId: tovoId || null });
   },
 
+  /* ------------------------------------------------ AI (v114) */
+
+  'GET /api/v1/ai': (req, res) => {
+    if (!requireUser(req, res)) return;
+    sendJson(res, 200, aiOffentlig());
+  },
+
+  /*
+   * Gem forbindelsen - proevet FOERST. Intet skrives, foer udbyderen har sagt
+   * god for noeglen, saa der er heller ikke noget at rulle tilbage.
+   */
+  'POST /api/v1/ai': async (req, res) => {
+    if (!requireUser(req, res)) return;
+    const body = await readJsonBody(req);
+    const provider = str(body.provider, 20);
+    if (!aiModul.UDBYDERE.includes(provider)) { apiFejl(res, 400, 'bad_provider', 'Pick an AI first.'); return; }
+    const gammel = aiOpsaetning();
+    let url = '';
+    if (provider === 'compatible') {
+      try {
+        const u = new URL(str(body.url, 300));
+        if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash) throw new Error('form');
+        url = u.toString().replace(/\/+$/, '');
+      } catch {
+        apiFejl(res, 400, 'bad_url', 'The server address must look like http://my-server:1234/v1.');
+        return;
+      }
+    }
+    // En noegle foelger sin udbyder OG adresse. Skifter de uden en ny noegle,
+    // bruges den gamle IKKE - ellers fik OpenAI en Claude-noegle.
+    const samme = provider === gammel.provider && url === gammel.url;
+    const key = str(body.key, 300) || (samme ? gammel.key : '');
+    if (!key && provider !== 'compatible') { apiFejl(res, 400, 'no_key', 'Paste an API key first.'); return; }
+    // En noegle sendes i en header; et linjeskift eller et ae faar fetch til at kaste.
+    if (key && !/^[\x21-\x7e]+$/.test(key)) { apiFejl(res, 400, 'bad_key', 'That does not look like an API key.'); return; }
+    const oenske = str(body.model, 100);
+    const svar = await ai.proev({ provider, key, url, model: oenske || aiModul.STANDARDMODEL[provider] });
+    if (!svar.ok) { apiFejl(res, 422, 'ai_failed', svar.fejl); return; }
+    setSetting('ai_provider', provider);
+    setSetting('ai_url', url);
+    if (key) setSetting('ai_key', key); else sletSettings('ai_key');
+    // Standardmodellen gemmes ikke, saa man foelger med, naar den skifter.
+    if (svar.model && svar.model !== aiModul.STANDARDMODEL[provider]) setSetting('ai_model', svar.model);
+    else sletSettings('ai_model');
+    audit('ai-forbundet', provider, clientIp(req));
+    sendJson(res, 200, aiOffentlig());
+  },
+
+  'DELETE /api/v1/ai': async (req, res) => {
+    if (!requireUser(req, res)) return;
+    await readJsonBody(req);
+    sletSettings('ai_provider', 'ai_key', 'ai_model', 'ai_url', 'ai_speech_key', 'ai_lang');
+    audit('ai-frakoblet', null, clientIp(req));
+    sendJson(res, 200, aiOffentlig());
+  },
+
+  /* Tale: sproget og (for andre end ChatGPT) en OpenAI-noegle. Et felt, der
+     ikke er sendt, roeres ikke; `key: ''` fjerner noeglen. */
+  'POST /api/v1/ai/speech-settings': async (req, res) => {
+    if (!requireUser(req, res)) return;
+    const body = await readJsonBody(req);
+    if (typeof body.key === 'string') {
+      const key = str(body.key, 300);
+      if (key) {
+        if (!/^[\x21-\x7e]+$/.test(key)) { apiFejl(res, 400, 'bad_key', 'That does not look like an API key.'); return; }
+        const svar = await ai.proevTale(key);
+        if (!svar.ok) { apiFejl(res, 422, 'ai_failed', svar.fejl); return; }
+        setSetting('ai_speech_key', key);
+      } else sletSettings('ai_speech_key');
+    }
+    if (['da', 'en', 'auto'].includes(body.lang)) setSetting('ai_lang', body.lang);
+    sendJson(res, 200, aiOffentlig());
+  },
+
+  /* Fejl fra udbyderen er 422, aldrig 502: Cloudflare erstatter en 502 med sin
+     egen side, og saa naar forklaringen aldrig frem (Kokkeri v59). */
+  'POST /api/v1/ai/plan': async (req, res) => {
+    if (!requireUser(req, res)) return;
+    const body = await readJsonBody(req);
+    if (!aiKlar()) { apiFejl(res, 400, 'not_connected', 'Connect an AI in Settings → Connections first.'); return; }
+    if (!rateAllow('ai-plan', 60, 3600)) { apiFejl(res, 429, 'rate_limited', 'That is a lot of AI in one hour. Try again later.'); return; }
+    const svar = await ai.planlaeg(body.text);
+    if (!svar.ok) { apiFejl(res, 422, 'ai_failed', svar.fejl); return; }
+    sendJson(res, 200, { tasks: svar.tasks, cut: svar.cut });
+  },
+
+  /* Optaget tale -> tekst. Raa krop uden om readJsonBody, og derfor med
+     uploadens eget CSRF-vaern. */
+  'POST /api/v1/ai/speech': async (req, res) => {
+    if (!requireUser(req, res)) return;
+    if (req.headers['x-doda-upload'] !== '1') { apiFejl(res, 403, 'missing_header', 'Missing X-Doda-Upload header.'); return; }
+    if (!aiOffentlig().speech) { apiFejl(res, 400, 'not_connected', 'Speech needs an OpenAI key in Settings → Connections.'); return; }
+    if (!rateAllow('ai-speech', 60, 3600)) { apiFejl(res, 429, 'rate_limited', 'That is a lot of speech in one hour. Try again later.'); return; }
+    const lyd = await modtagLyd(req);
+    if (!lyd.length) { apiFejl(res, 400, 'no_audio', 'The recording was empty.'); return; }
+    const svar = await ai.udskriv(lyd, req.headers['content-type']);
+    if (!svar.ok) { apiFejl(res, 422, 'ai_failed', svar.fejl); return; }
+    sendJson(res, 200, { text: svar.text });
+  },
+
   'DELETE /api/v1/notion': async (req, res) => {
     const user = requireUser(req, res);
     if (!user) return;
@@ -4335,6 +4439,85 @@ const tovo = tovoModul.opret({
 });
 
 const tovoForbundet = () => !!(getSetting('tovo_url', '') && getSetting('tovo_key', ''));
+
+/*
+ * AI: tale og tekst til opgaver (v114). Modulet foreslaar kun; alt oprettes af
+ * fladen gennem /api/v1/capture. Se app/ai.js.
+ */
+const aiModul = require('./ai.js');
+
+/** ChatGPT-noeglen kan ogsaa skrive tale ud, saa dér behoeves ingen ekstra. */
+function aiOpsaetning() {
+  const provider = getSetting('ai_provider', '');
+  const key = getSetting('ai_key', '');
+  const lang = getSetting('ai_lang', 'da');
+  return {
+    provider,
+    key,
+    model: getSetting('ai_model', '') || aiModul.STANDARDMODEL[provider] || '',
+    url: getSetting('ai_url', ''),
+    speechKey: getSetting('ai_speech_key', '') || (provider === 'openai' ? key : ''),
+    lang: lang === 'auto' ? '' : lang,
+  };
+}
+
+const ai = aiModul.opret({
+  parse,
+  hent: aiOpsaetning,
+  kendte: () => ({
+    projects: db.prepare("SELECT name FROM projects WHERE deleted = 0 AND status IN ('active','someday') ORDER BY seq").all().map((r) => r.name),
+    contexts: hentKontekster().map((c) => c.name),
+    areas: hentOmraader().map((a) => a.name),
+  }),
+  log,
+});
+
+/** En udbyder uden noegle er ikke en forbindelse - saadan ser den ud efter en
+    import, for noeglerne er med vilje ikke med i eksporten. */
+const aiKlar = (o = aiOpsaetning()) => !!(o.provider && (o.key || (o.provider === 'compatible' && o.url)));
+
+const sletSettings = (...navne) => {
+  for (const n of navne) db.prepare('DELETE FROM settings WHERE key = ?').run(n);
+};
+
+/** Det, fladen maa se: aldrig en noegle, kun om den er der. */
+function aiOffentlig() {
+  const o = aiOpsaetning();
+  return {
+    connected: aiKlar(o),
+    provider: o.provider,
+    model: o.model,
+    url: o.provider === 'compatible' ? o.url : '',
+    // Kan SERVEREN skrive tale ud? Ellers maa browseren selv proeve.
+    speech: !!(aiKlar(o) && o.speechKey),
+    speechKeySet: !!getSetting('ai_speech_key', ''),
+    lang: getSetting('ai_lang', 'da'),
+    defaults: aiModul.STANDARDMODEL,
+  };
+}
+
+/** Laeser en optagelse i hukommelsen. Den gemmes aldrig paa disken. */
+function modtagLyd(req) {
+  return new Promise((resolve, reject) => {
+    const dele = [];
+    let size = 0;
+    let stoppet = false;
+    req.on('data', (d) => {
+      if (stoppet) return;
+      size += d.length;
+      if (size > aiModul.MAX_LYD) {
+        stoppet = true;
+        // Pause og ikke destroy: klienten skal kunne laese sit 413 (se modtagFil).
+        req.pause();
+        reject(Object.assign(new Error('That recording is too long.'), { status: 413 }));
+        return;
+      }
+      dele.push(d);
+    });
+    req.on('end', () => { if (!stoppet) resolve(Buffer.concat(dele)); });
+    req.on('error', reject);
+  });
+}
 
 /* Sidens indhold i hukommelsen et kvarter. IKKE i databasen: Notion er
    kilden, og en kopi ville kunne blive forkert uden at nogen opdagede det. */

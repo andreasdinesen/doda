@@ -17,7 +17,7 @@
 | Fil | Rolle |
 |---|---|
 | `app/server.js` | Backendens kerne. Ren Node ≥22 (`node:http`, `node:sqlite`, `node:crypto`). |
-| `app/*.js` | Backend-moduler: `mcp`, `oauth`, `webauthn`, `totp`, `push`, `notion`, `sagu`, `tovo`, `qr`, `klientip`. |
+| `app/*.js` | Backend-moduler: `mcp`, `oauth`, `webauthn`, `totp`, `push`, `notion`, `sagu`, `tovo`, `ai`, `qr`, `klientip`. |
 | `app/shared/` | Fælles for server og klient (`parse`, `todoist`, `markdown`). |
 | `app/parts/p*.js` | Frontend-kilde, samles til `app/public/app.js` af build-scriptet. |
 | `app/public/index.html`, `style.css` | HTML-skal og CSS. |

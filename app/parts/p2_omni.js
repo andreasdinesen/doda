@@ -262,6 +262,15 @@ function tegnChips() {
     class="filchip-x" data-fjernfil="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">×</button></span>`).join('');
   if (!t) { host.innerHTML = filChips; return; }
 
+  // Ventende filer staar foerst: de er det mest overraskende i feltet.
+  host.innerHTML = filChips + chipHtml(fangstChips(t));
+}
+
+const chipHtml = (chips) => chips.map(([tekst, slags]) =>
+  `<span class="chip${slags === 'neutral' ? ' neutral' : ''}">${esc(tekst)}</span>`).join('');
+
+/** Tolkningen som chips: [tekst, slags]. Delt med AI-forslagene (pa_ai.js). */
+function fangstChips(t) {
   const chips = [];
   /* Udfylder skaermen noget, skal det staa HER, foer man trykker Enter -
      ellers sker det bag om ryggen paa brugeren, og det er praecis den slags
@@ -301,10 +310,7 @@ function tegnChips() {
   for (const w of t.warnings) {
     if (w !== 'gentagelse') chips.push([w.replace('forstod ikke datoen', "didn't understand the date"), 'neutral']);
   }
-
-  // Ventende filer staar foerst: de er det mest overraskende i feltet.
-  host.innerHTML = filChips + chips.map(([tekst, slags]) =>
-    `<span class="chip${slags === 'neutral' ? ' neutral' : ''}">${esc(tekst)}</span>`).join('');
+  return chips;
 }
 
 function visDato(iso) {

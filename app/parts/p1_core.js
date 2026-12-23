@@ -5,7 +5,7 @@
    NB: interfacet er ENGELSK (Andreas' oenske - aeoea er besvaerligt at taste),
    men koden, kommentarerne og dokumenterne er dansk. */
 
-const APP_VERSION = 113;
+const APP_VERSION = 114;
 
 /* Mobilgraensen bor to steder: her og i style.css. Holdes de ikke i trit,
    folder menuknappen sidebaren sammen pa en iPad, hvor CSS'en tror den er
@@ -269,6 +269,7 @@ const ICONS = {
    * arver knappens farve i begge temaer i stedet for at have en egen.
    */
   optag: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6" data-fyld/>',
+  mikrofon: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/>',
   stands: '<circle cx="12" cy="12" r="8.5"/><rect x="9" y="9" width="6" height="6" rx="1" data-fyld/>',
 };
 
@@ -597,6 +598,9 @@ function shellHtml() {
             <span class="omni-mode" id="omniMode" hidden></span>
             <input class="omni-input" id="omni" autocomplete="off" spellcheck="false"
               placeholder="Just type to Capture, Navigate and Find">
+            <button class="omni-ai" id="omniAi" type="button" hidden
+              aria-label="Speak or paste — AI makes the tasks"
+              title="Speak or paste — AI makes the tasks">${icon('mikrofon', 20)}</button>
           </div>
           <div class="omni-panel" id="omniPanel" hidden></div>
           <div class="omni-legend meta" id="omniLegend"></div>
@@ -859,6 +863,7 @@ function bindShell() {
   document.getElementById('navToggle').addEventListener('click', () => document.body.classList.toggle('navopen'));
   document.getElementById('backdrop').addEventListener('click', () => document.body.classList.remove('navopen'));
   bindOmni();
+  bindAiKnap();
   registrerRullevagt();
   registrerBilledvagt();
 }
@@ -1066,6 +1071,7 @@ async function genindlaes() {
 function hentSessionsting() {
   if (!state.user) return;
   tjekSagu();
+  tjekAi();
   hentTovo();
 }
 

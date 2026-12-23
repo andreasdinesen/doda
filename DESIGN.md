@@ -3416,3 +3416,30 @@ lyst (2,8:1), varm som resten og lysere end `--muted`, så den ikke konkurrerer
 med teksten. I mørkt havde ringen samme problem (1,32:1); fra v112 er den
 **#6b6056** (3,05:1 mod baggrunden, 2,74:1 på en markeret række), altså samme
 løft som i lyst.
+
+## Tal eller indsæt: AI'en foreslår, brugeren opretter (2026-12-23)
+
+- **AI'en opretter aldrig noget.** `/api/v1/ai/plan` svarer med forslag, og
+  opgaverne laves bagefter gennem det almindelige `/api/v1/capture`. Teksten kan
+  være en fremmed mail, så den må gerne påvirke et forslag, men aldrig en
+  handling. Modellen får derfor heller ingen værktøjer.
+- **Et forslag er en linje i fangstsyntaksen**, ikke et nyt format. Så er chips,
+  rettelser, nye projekter og fejl de samme som i kommandobaren.
+  `tilLinje()` i `app/ai.js` renser titlen for tegn, parseren ville læse som noget
+  andet (`#1`, `@bo`, `//`). En gentagelse, doda ikke forstår, skrives i noten i
+  stedet for at forsvinde. Prøverne holder hver form, prompten lover, op mod den
+  rigtige parser.
+- **Kun navne sendes med**, ikke opgaver: projekter, kontekster og områder.
+- **Nøglen følger udbyder og adresse.** Skifter man, skal den tastes igen. Ellers
+  ville en Claude-nøgle kunne ende hos en fremmed server.
+- **Talen er et særskilt valg**, fordi Claudes API ikke tager imod lyd. Rækkefølge:
+  optagelse + udskrift hos OpenAI, hvis der er en nøgle; ellers browserens
+  `SpeechRecognition`; ellers kun tekst. Browserens er ikke førstevalg: på iOS 27
+  starter den, men svarer aldrig (WebKit-fejl 321436), så efter 8 sekunders
+  tavshed peger vinduet på tastaturets mikrofon.
+- **En optagelse må ikke gå tabt.** Lykkes udskriften ikke, beholdes den til et
+  nyt forsøg, også hvis vinduet lukkes (men ikke efter en genindlæsning). Et klik
+  ved siden af vinduet lukker det ikke, mens der optages.
+- **Fejl fra udbyderen er 422, aldrig 502**, som Cloudflare erstatter med sin
+  egen side.
+- **Mikrofonen vises kun, når en AI er koblet til.** Uden den er doda uændret.

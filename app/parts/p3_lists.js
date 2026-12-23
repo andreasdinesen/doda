@@ -1499,7 +1499,19 @@ function sideSettings() {
     </div>
 
     <div class="fane" data-fane="links">
-<div class="card"><h2>Sagu</h2>
+<div class="card"><h2>AI — speak or paste</h2>
+      <p class="lead" style="margin:6px 0 0">Say what is on your mind, or paste an e-mail or
+      your meeting notes, and an AI turns it into tasks with projects, contexts and dates.
+      <strong>You see every task before it is created.</strong> The microphone in the
+      command bar opens it.</p>
+      <div id="aiBox">Loading…</div>
+      <p class="gate-note" style="text-align:left">What you say or paste is sent to the AI
+      you pick here, together with the <strong>names</strong> of your projects, contexts and
+      areas — never your tasks. You pay the AI company directly for what you use. Keys stay
+      on this server and are never sent back to this browser.</p>
+    </div>
+
+    <div class="card"><h2>Sagu</h2>
       <p class="lead" style="margin:6px 0 0">Sagu is the sister app where the notes live.
       Connect it, and you can search your notes when you link one to a task — or create a
       note in the right notebook without leaving doda. The two are tied together with
@@ -1814,6 +1826,7 @@ function bindSettings() {
   bindTotp();
   bindSagu();
   bindTovo();
+  bindAi();
   bindNotion();
   tegnPasskeys();
   tegnForbindelser();

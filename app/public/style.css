@@ -1398,7 +1398,7 @@ textarea.input { resize: vertical; min-height: 90px; font-family: inherit; }
      soegeikonet (det goer den i Sagu). */
   body.rullet .topbar { padding-top: 8px; padding-left: 52px; }
 
-  .omni-input { font-size: 16px; padding: 16px 18px 16px 48px; }
+  .omni-input { font-size: 16px; }
 
   /*
    * 16 px paa ALLE felter, ikke kun soegefeltet.
@@ -2291,3 +2291,28 @@ a.item-flag:hover { color: var(--accent); }
   border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-right: 2px; }
 .item-row.uge-gentag { opacity: .62; }
 .item-row.uge-gentag:hover, .item-row.uge-gentag:focus { opacity: 1; }
+
+/* Tal eller indsaet (v114). Knappen i kommandobaren, vinduet og kortet. */
+.omni-ai { flex: none; display: flex; padding: 10px; margin-right: -12px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer; }
+.omni-ai:hover { background: var(--card-hover); color: var(--accent); }
+.omni-ai[hidden], .ai-form [hidden] { display: none !important; }
+.ai-status { min-height: 1.5em; margin: 10px 0 0; }
+#aiTal { display: inline-flex; align-items: center; gap: 6px; }
+#aiTal.lytter { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.ai-liste { display: grid; gap: 14px; max-height: 54vh; overflow-y: auto; }
+.ai-forslag { display: flex; align-items: flex-start; gap: 10px; }
+.ai-forslag > [type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; flex: none;
+  width: 18px; height: 18px; margin: 13px 0 0; accent-color: var(--accent); }
+.ai-forslag.fravalgt .ai-krop { opacity: .45; }
+.ai-krop { flex: 1; min-width: 0; }
+.ai-krop .input { width: 100%; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ai-chips:empty { display: none; }
+textarea.ai-note { margin-top: 6px; min-height: 0; font-size: 14px; }
+.ai-form { margin-top: 14px; }
+.ai-taleform { display: flex; gap: 8px; margin-top: 12px; }
+.ai-taleform .input { flex: 1; min-width: 0; }
+@media (max-width: 900px) { textarea.ai-note { font-size: 16px; } }
+#aiSheet .btn:disabled { opacity: .45; cursor: default; }
+@media (max-width: 600px) { #aiSheet .modal-foot .btn.primary { width: 100%; } }

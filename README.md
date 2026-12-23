@@ -7,7 +7,7 @@ Node-server, webapp og SQLite-database i samme container.
 UI'et følger [tingdo.app](https://tingdo.app) — ét søgefelt der både finder og opretter,
 og som åbner, så snart du begynder at skrive. Gentagende opgaver bruger Todoist-syntaks.
 
-**Ingen npm-pakker. Ingen CDN. Ingen eksterne tjenester.**
+**Ingen npm-pakker. Ingen CDN. Ingen eksterne tjenester — medmindre du selv kobler en til.**
 
 > **Sprog:** appens interface er **engelsk**, fordi æ, ø og å er besværlige at taste i
 > et fangstfelt. Datotolkningen forstår begge sprog — `!tomorrow` og `!i morgen` gør
@@ -184,6 +184,27 @@ project*, og ugerapporten kan ikke bruges til noget.
 > stadig det gamle i tovo — en titel-rettelse derovre ville kunne slette
 > estimatet og noten, som kun tovo kender. Og kobler du tovo fra, bliver hver
 > eneste registreret time stående; kun knapperne forsvinder.
+
+### Tal eller indsæt — AI'en laver opgaverne
+
+Under **Settings → Connections → AI — speak or paste** kobler du en AI til:
+Claude (standard), ChatGPT, DeepSeek eller din egen server (LM Studio, Ollama).
+Så kommer der en **mikrofon** i kommandobaren. Den åbner et felt, hvor du kan
+tale frit eller indsætte en tekst, fx en mail eller et mødereferat.
+
+AI'en **foreslår** opgaver med projekt, kontekst, frist og gentagelse. Hvert
+forslag er en linje i den almindelige fangstsyntaks, som du kan rette eller
+vælge fra. **Intet oprettes, før du trykker Add**, og bagefter er der Undo.
+
+- **Nøglen er din egen.** Den hentes i AI-firmaets konsol og betales dér. Et
+  almindeligt Claude- eller ChatGPT-abonnement giver ikke i sig selv en nøgle.
+- **Tale skal skrives ud, før AI'en kan læse den,** og Claudes API tager ikke
+  imod lyd. Du kan derfor lægge en OpenAI-nøgle ind kun til talen. Uden den
+  bruges browserens egen talegenkendelse, som er ustabil på iPhone. Tastaturets
+  mikrofon virker altid i tekstfeltet.
+- **Det sendes til AI'en:** din tekst samt *navnene* på dine projekter,
+  kontekster og områder. Dine opgaver sendes ikke. Lyden sendes til OpenAI,
+  hvis du har lagt en nøgle ind til det, og gemmes ikke af doda.
 
 ### Billeder og filer
 
@@ -485,7 +506,10 @@ sammenligne dens indhold byte for byte. Den kører med `node --test tests/`.
 - Streng `Content-Security-Policy` uden `unsafe-inline` på scripts — hashen af det
   eneste inline-script beregnes ved opstart, så den aldrig kan komme ud af trit.
   Dertil `nosniff`, `no-referrer`, `frame-ancestors 'none'` og en restriktiv
-  `Permissions-Policy`.
+  `Permissions-Policy` (mikrofonen må kun bruges af doda selv).
+- **AI-nøgler** sendes aldrig tilbage til browseren, er ikke med i eksporten og
+  følger udbyderen: skifter du udbyder, genbruges den gamle nøgle ikke. En
+  adgangsnøgle kan ikke bruge AI'en, kun en browser-session.
 - POST og DELETE kræver `Content-Type: application/json` — en CSRF-barriere oven
   på `SameSite`.
 - Mislykkede login og rate-limit-spærringer rapporteres til panelets
@@ -530,6 +554,7 @@ Se `DESIGN.md` for de trufne beslutninger og `CLAUDE.md` for kontekst til videre
 
 | Version | Ændringer |
 |---|---|
+| 114 | **Tal eller indsæt en tekst, og en AI foreslår opgaverne.** Kobl Claude (standard), ChatGPT, DeepSeek eller din egen server til under Settings → Connections, så kommer der en mikrofon i kommandobaren. Du ser, retter og fravælger forslagene, før noget oprettes. Tale skrives ud af OpenAI (egen nøgle) eller af browseren. Uden en AI er doda uændret. Desuden stod teksten i kommandobaren skævt på mobil. |
 | 113 | **Links åbner kun ét sted.** Kørte doda som web-app, åbnede eksterne links (fx YouTube) både i et nyt vindue og inde i doda: `window.open` med `noopener` svarer altid `null`, så nødudvejen kørte hver gang. |
 | 112 | **Afkrydsningsringen kan også ses i det mørke tema.** Samme rettelse som v111: ringen var #312a23 (kontrast 1,32:1) og er nu #6b6056 (3,05:1 mod baggrunden, 2,74:1 på en markeret række). |
 | 111 | **Afkrydsningsringen kan ses i det lyse tema.** Ringen var tegnet i kantfarven og gik næsten i ét med baggrunden (kontrast 1,23:1). Den har nu sin egen farve, `--tick` (#978a7d, 2,8:1). Det mørke tema er uændret. |

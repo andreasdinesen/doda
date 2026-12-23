@@ -92,6 +92,16 @@ const GUIDE_DELE = [
             go: [['inbox', 'Open Inbox']],
           },
           {
+            titel: 'Speak or paste',
+            lead: 'Talk freely, or paste a long text, and an AI finds the tasks in it.',
+            raekker: [
+              ['SPEAK', 'Press the microphone in the command bar, then <strong>Speak</strong>. Ramble, and correct yourself as you go.'],
+              ['PASTE', 'An e-mail or meeting notes work the same way.'],
+              ['CHECK', 'Each suggestion is a line you can edit with the usual markers. Untick what you do not want — nothing is created before you say so.'],
+              ['SETUP', 'Connect an AI under Settings → Connections. The microphone shows up when you have.'],
+            ],
+          },
+          {
             titel: 'Emptying the inbox',
             lead: 'Open an item and ask one thing: is this actionable?',
             raekker: [
